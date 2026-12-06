@@ -70,7 +70,7 @@ import java.net.URL
 import kotlin.jvm.java
 import androidx.core.net.toUri
 
-private const val REMOTE_COMPOSE_SERVER = "http://10.0.2.2:8080"
+private const val REMOTE_COMPOSE_SERVER = BuildConfig.REMOTE_COMPOSE_SERVER
 
 /** Add a new Remote Compose destination here to surface it in the app catalogue. */
 data class RemoteCatalogueItem(
