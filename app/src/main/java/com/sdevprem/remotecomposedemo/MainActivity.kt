@@ -1,6 +1,10 @@
 package com.sdevprem.remotecomposedemo
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -47,6 +51,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat.startActivity
+import com.google.gson.Gson
+import com.google.gson.JsonSyntaxException
+import com.sdevprem.remotecomposedemo.common.Action
 import com.sdevprem.remotecomposedemo.ui.theme.RemoteComposeDemoTheme
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -59,6 +67,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.net.URL
+import kotlin.jvm.java
+import androidx.core.net.toUri
 
 private const val REMOTE_COMPOSE_SERVER = "http://10.0.2.2:8080"
 
@@ -70,6 +80,7 @@ data class RemoteCatalogueItem(
 
 private val catalogueItems = listOf(
     RemoteCatalogueItem(endpoint = "/festive", screenName = "Festive"),
+    RemoteCatalogueItem(endpoint = "/brewcraft", screenName = "BrewCraft"),
     RemoteCatalogueItem(endpoint = "/clock", screenName = "Clock"),
     RemoteCatalogueItem(endpoint = "/counter", screenName = "Counter"),
     RemoteCatalogueItem(endpoint = "/expandable-card", screenName = "Expandable card"),
@@ -201,9 +212,9 @@ private fun RemoteScreen(
         withContext(Dispatchers.IO) {
             try {
                 val client = HttpClient(CIO)
-                val response = client.get(
-                    "$REMOTE_COMPOSE_SERVER${item.endpoint}?w=$widthPixels&h=$heightPixels&d=$density",
-                )
+                val url = "$REMOTE_COMPOSE_SERVER${item.endpoint}?w=$widthPixels&h=$heightPixels&d=$density"
+                Log.d("tag...tag", url)
+                val response = client.get(url)
                 uiPayload = response.body<ByteArray>()
                 client.close()
                 println("DEBUG: Downloaded ${uiPayload?.size} bytes from server")
@@ -223,16 +234,49 @@ private fun RemoteScreen(
                     documentBytes = uiPayload!!,
                     modifier = Modifier.fillMaxSize(),
                     onAction = { id, metadata ->
-                        Log.d("tag...tag", "Action (ID: $id, Data: $metadata)")
-                        Toast.makeText(
-                            ctx,
-                            metadata?.takeIf { it.isNotBlank() } ?: "Banner tapped (ID: $id)",
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                        handleAction(id, metadata, ctx)
                     }
                 )
             }
         }
+    }
+}
+
+private fun handleAction(id: Int, metadata: String?, ctx: Context) {
+    Log.d("tag...tag", "Action (ID: $id, Data: $metadata)")
+
+    try {
+        val action = Gson().fromJson(metadata, Action::class.java)
+        when(action.name) {
+            "youtube" -> {
+                handleYoutubeAction(action, ctx)
+            }
+        }
+    } catch (e: JsonSyntaxException) {
+        Log.d("tag...tag", "unable to parse, ${e.message}")
+        Toast.makeText(
+            ctx,
+            metadata?.takeIf { it.isNotBlank() } ?: "Banner tapped (ID: $id)",
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
+}
+
+private fun handleYoutubeAction(
+    action: Action?,
+    ctx: Context
+) {
+    val uri = action?.data?.toUri()
+
+    val appIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+        setPackage("com.google.android.youtube")
+    }
+
+    try {
+        ctx.startActivity(appIntent)
+    } catch (e: ActivityNotFoundException) {
+        // Fallback to browser if the YouTube app isn't installed
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, uri))
     }
 }
 
