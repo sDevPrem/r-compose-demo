@@ -65,6 +65,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.net.URL
 import kotlin.jvm.java
+import androidx.core.net.toUri
 
 private const val REMOTE_COMPOSE_SERVER = "http://10.0.2.2:8080"
 
@@ -244,18 +245,7 @@ private fun handleAction(id: Int, metadata: String?, ctx: Context) {
         val action = Gson().fromJson(metadata, Action::class.java)
         when(action.name) {
             "youtube" -> {
-                val uri = Uri.parse(action.data)
-
-                val appIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-                    setPackage("com.google.android.youtube")
-                }
-
-                try {
-                    ctx.startActivity(appIntent)
-                } catch (e: ActivityNotFoundException) {
-                    // Fallback to browser if the YouTube app isn't installed
-                    ctx.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                }
+                handleYoutubeAction(action, ctx)
             }
         }
     } catch (e: JsonSyntaxException) {
@@ -265,6 +255,24 @@ private fun handleAction(id: Int, metadata: String?, ctx: Context) {
             metadata?.takeIf { it.isNotBlank() } ?: "Banner tapped (ID: $id)",
             Toast.LENGTH_SHORT,
         ).show()
+    }
+}
+
+private fun handleYoutubeAction(
+    action: Action?,
+    ctx: Context
+) {
+    val uri = action?.data?.toUri()
+
+    val appIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+        setPackage("com.google.android.youtube")
+    }
+
+    try {
+        ctx.startActivity(appIntent)
+    } catch (e: ActivityNotFoundException) {
+        // Fallback to browser if the YouTube app isn't installed
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, uri))
     }
 }
 
