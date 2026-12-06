@@ -63,4 +63,6 @@ dependencies {
       // Core types (Contains RemoteContextActions)
     implementation("io.ktor:ktor-client-core:3.0.0")
     implementation("io.ktor:ktor-client-cio:3.0.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+
 }
