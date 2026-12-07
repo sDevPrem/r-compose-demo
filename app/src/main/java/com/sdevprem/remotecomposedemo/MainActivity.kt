@@ -83,7 +83,6 @@ private val catalogueItems = listOf(
     RemoteCatalogueItem(endpoint = "/brewcraft", screenName = "BrewCraft"),
     RemoteCatalogueItem(endpoint = "/clock", screenName = "Clock"),
     RemoteCatalogueItem(endpoint = "/counter", screenName = "Counter"),
-    RemoteCatalogueItem(endpoint = "/expandable-card", screenName = "Expandable card"),
 )
 
 class MainActivity : ComponentActivity() {
